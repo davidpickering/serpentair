@@ -148,3 +148,9 @@ Created work pool 'serpentair-managed'!
     - Getting terraform on my PATH. Done. `terraform version`
     - Coding standards for terraform
 5. Next step: Review PR + Study Terraform code in the repo at a high level.
+
+## 12/1/2026
+1. Picked up with the Pull Request description for PR #4.
+2. Revisited the Recipe for .envrc, had Claude fix my partially implemented recipe
+3. Tested .envrc files (Prod and QA) with `Terraform plan` and got `No changes` message
+4. Had Claude remove all files and references to tf.sh, et all.

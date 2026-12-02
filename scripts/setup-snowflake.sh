@@ -205,11 +205,13 @@ run_wizard() {
 # in .env are offered as defaults, and finished one-time steps are detected and skipped.
 # Background for every step: infra/README.md.
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.."   # repo root, so .env and infra/tf.sh resolve
+cd "$(dirname "${BASH_SOURCE[0]}")/.."   # repo root, so .env and infra/ resolve
 TOTAL_STAGES=16
 KEY_DIR="$HOME/.snowflake/keys"
 STATE_BUCKET="serpentair-terraform-state"
-TF=infra/tf.sh
+# tf ROOT ARGS...: Terraform in infra/ROOT with that root's .envrc loaded, as the direnv shell hook
+# would (direnv exec is unreliable on Windows: it can't find .exe files), e.g. tf envs/prod plan.
+tf() { local root="infra/$1"; shift; (cd "$root" && eval "$(direnv export bash)" && terraform "$@"); }
 
 # copy_sql SQL: print it and put it on the clipboard for pasting into a Snowsight worksheet.
 copy_sql() {
@@ -284,10 +286,10 @@ mkdir -p infra/bootstrap/keys
 cp "$KEY_DIR/svc_terraform_ci.pub" infra/bootstrap/keys/svc_terraform_ci.pub
 SKIPPED+=("commit infra/bootstrap/keys/svc_terraform_ci.pub (bootstrap reads it on every plan, incl. CI)")
 printf '  %s✓ copied%s the CI public key to infra/bootstrap/keys/ (public keys are safe to commit)\n' "$GREEN" "$RESET"
-# shellcheck disable=SC2088  # literal ~ on purpose: .env stores it, tf.sh expands it
+# shellcheck disable=SC2088  # literal ~ on purpose: .env stores it, the .envrc files expand it
 write_env SNOWFLAKE_ADMIN_PRIVATE_KEY_PATH "~/.snowflake/keys/admin.p8"
 write_env SNOWFLAKE_CI_USER "SVC_TERRAFORM_CI"
-# shellcheck disable=SC2088  # literal ~ on purpose: .env stores it, tf.sh expands it
+# shellcheck disable=SC2088  # literal ~ on purpose: .env stores it, the .envrc files expand it
 write_env SNOWFLAKE_CI_PRIVATE_KEY_PATH "~/.snowflake/keys/svc_terraform_ci.p8"
 warn "Back up $KEY_DIR somewhere safe (e.g. a password manager). Lose a key and you rotate it."
 pause
@@ -318,20 +320,22 @@ stage "Bootstrap: apply on local state"
 say "infra/bootstrap creates the S3 state bucket and the Snowflake CI user (SVC_TERRAFORM_CI)."
 say "Its state can't go in the bucket yet (the bucket doesn't exist), so this first apply keeps"
 say "state locally, via a temporary, git-ignored backend_override.tf."
+step "Terraform gets its credentials from the .envrc files under infra/ (direnv). Approving them:"
+for d in infra infra/bootstrap infra/envs/prod; do run direnv allow "$d"; done
 # Done = bootstrap's state already lives in S3. (Not "the bucket exists": a first apply can
 # create the bucket and then fail on the Snowflake side; a re-run must resume from local state.)
 BOOTSTRAPPED=0
 if aws s3api head-object --bucket "$STATE_BUCKET" --key bootstrap/terraform.tfstate --profile serpentair >/dev/null 2>&1; then
   BOOTSTRAPPED=1
   printf '  %s✓ bootstrap state is already in S3: applied before, skipping.%s\n' "$GREEN" "$RESET"
-  note "To change bootstrap later: infra/tf.sh bootstrap plan / apply."
+  note "To change bootstrap later: cd infra/bootstrap, then terraform plan / apply."
 else
   [[ -f infra/bootstrap/terraform.tfstate ]] && note "Found local state from an earlier attempt: resuming from it."
   printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-  run "$TF" bootstrap init -input=false -reconfigure
+  run tf bootstrap init -input=false -reconfigure
   say "Terraform shows its plan: expect 7 AWS resources (bucket and its settings) and 4 Snowflake"
   say "ones (the CI user and its three role grants). Type ${BOLD}yes${RESET} to apply."
-  run "$TF" bootstrap apply
+  run tf bootstrap apply
 fi
 pause
 
@@ -342,9 +346,9 @@ if (( BOOTSTRAPPED )); then
 else
   say "The bucket exists now, so remove the override and let Terraform copy the state into it."
   rm -f infra/bootstrap/backend_override.tf
-  run "$TF" bootstrap init -migrate-state -force-copy -input=false
+  run tf bootstrap init -migrate-state -force-copy -input=false
   say "Checking Terraform reads the state from S3:"
-  if "$TF" bootstrap state list; then
+  if tf bootstrap state list; then
     rm -f infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
     printf '  %s✓ state is in s3://%s/bootstrap/; local copy removed%s\n' "$GREEN" "$STATE_BUCKET" "$RESET"
   else
@@ -359,14 +363,14 @@ stage "Prod: apply"
 say "infra/envs/prod runs as SVC_TERRAFORM_CI, the identity CI will use, so this also proves"
 say "that user's permissions. It creates the resource monitor, PROD_WH and DEV_WH, SERPENTAIR_PROD"
 say "(RAW, ANALYTICS), SERPENTAIR_DEV, and the roles. Type ${BOLD}yes${RESET} to apply."
-run "$TF" prod init -input=false
-run "$TF" prod apply
+run tf envs/prod init -input=false
+run tf envs/prod apply
 pause
 
 # ── 10 ─────────────────────────────────────────────────────────────────────
 stage "Prod: plan is clean"
 say "If the code and Snowflake agree, a plan right after apply changes nothing."
-rc=0; "$TF" prod plan -detailed-exitcode -input=false || rc=$?
+rc=0; tf envs/prod plan -detailed-exitcode -input=false || rc=$?
 case $rc in
   0) printf '  %s✓ No changes: prod matches the code.%s\n' "$GREEN" "$RESET" ;;
   2) warn "the plan still wants changes (drift). Note what it shows and tell Claude."; SKIPPED+=("prod plan not clean") ;;

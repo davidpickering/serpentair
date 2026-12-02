@@ -1,6 +1,6 @@
 # Local-dev dbt profile. Copy to ~/.dbt/profiles.yml and fill in the <...> values.
 # Nothing here is secret except the private key, which stays outside the repo.
-# Database, warehouse and role come from `infra/tf.sh prod output local_dev`.
+# Database, warehouse and role come from `terraform output local_dev`, run in infra/envs/prod.
 serpentair:
   target: dev
   outputs:

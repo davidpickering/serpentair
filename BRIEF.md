@@ -46,7 +46,7 @@ Building V1 (spec #2). Split out of the dbt talk brief (`../dbt-2027/brief.md`) 
 - **Monorepo layout:** `infra/` (Terraform), `ingestion/` (Prefect flows), `transform/` (dbt), `charts/` (dbt Charts + spec), `docs/` (brief, ADRs). To do: double-check folder naming and language against the user's workplace conventions.
 - **Build order:** (1) Snowflake + cost safeguards; (2) Prefect ingesting raw Emporia, Airthings, weather; (3) dbt v2 on free platform plan with daily models + scheduled job; (4) Terraform/Lambdas; (5) Charts experiment + LinkedIn post. Steps 1–4 are the portfolio piece; step 5 may slip past the month.
 - **Transformation:** dbt v2 on the free dbt platform plan against Snowflake. Unverified: whether v2 jobs run on the free plan; check first.
-- **Charts experiment:** dbt Charts built from one plain-English spec three ways (V1 AI unaided; V2 AI with refinement rounds; V3 one hour by hand), written up as a LinkedIn post. Personal interest and relevant to a work prototyping effort.
+- **Charts experiment:** dbt Charts built from one plain-English spec three ways (V1 AI unaided; V2 AI with refinement rounds; V3 one hour by hand), written up as a LinkedIn post. Personal interest and relevant to a work prototyping effort. Leverage Agent instructions referenced on GitHub: https://github.com/dbt-labs/dbt-charts
 - **Required for the portfolio:** Terraform/Lambda, Prefect, dbt, and Charts experiment are all in scope.
 
 ## Relationship to talks

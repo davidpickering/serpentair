@@ -1,5 +1,5 @@
 variable "snowflake_admin_user" {
-  description = "The human admin's Snowflake user: gets the DEVELOPER role and the monitor's emails. Set as TF_VAR_snowflake_admin_user (infra/tf.sh reads SNOWFLAKE_ADMIN_USER from .env)."
+  description = "The human admin's Snowflake user: gets the DEVELOPER role and the monitor's emails. Set as TF_VAR_snowflake_admin_user (infra/.envrc reads SNOWFLAKE_ADMIN_USER from .env)."
   type        = string
 }
 

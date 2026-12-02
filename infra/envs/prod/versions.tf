@@ -9,7 +9,7 @@ terraform {
   }
 
   # State lives in the bucket infra/bootstrap created; prod and qa each get their own key.
-  # AWS credentials for the backend: the `serpentair` CLI profile locally (infra/tf.sh sets
+  # AWS credentials for the backend: the `serpentair` CLI profile locally (infra/.envrc sets
   # AWS_PROFILE), the CI role in GitHub Actions (#9).
   backend "s3" {
     bucket       = "serpentair-terraform-state"
@@ -20,7 +20,7 @@ terraform {
   }
 }
 
-# Runs as the CI service user (SVC_TERRAFORM_CI), locally via infra/tf.sh and in CI.
+# Runs as the CI service user (SVC_TERRAFORM_CI), locally via infra/envs/prod/.envrc and in CI.
 # One provider configuration per system role; each resource picks the least-powerful one
 # that can do its job. The user's secondary roles are off, so these really are separate.
 

@@ -36,7 +36,7 @@ provider "aws" {
   }
 }
 
-# Runs as the human admin (infra/tf.sh sets SNOWFLAKE_USER and the key from .env).
+# Runs as the human admin (infra/bootstrap/.envrc sets SNOWFLAKE_USER and the key from .env).
 provider "snowflake" {
   role = "ACCOUNTADMIN"
 }
