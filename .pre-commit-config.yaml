@@ -39,8 +39,9 @@ repos:
         pass_filenames: false
 
   # Shell. SC1087 is a false positive on the ANSI escapes ("$e[") in the wizard library.
+  # --shell=bash: direnv's .envrc files have no shebang, and every script here is bash.
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.11.0.1
     hooks:
       - id: shellcheck
-        args: [--severity=warning, --exclude=SC1087]
+        args: [--shell=bash, --severity=warning, --exclude=SC1087]
